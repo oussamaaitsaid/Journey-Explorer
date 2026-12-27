@@ -8,7 +8,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  Alert,
 } from "react-native";
 
 import colors from "../utils/colors";
@@ -18,33 +17,37 @@ export default function LoginScreen({ navigation }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   const handleLogin = async () => {
+    setError("");
+
     if (!email.trim() || !password) {
-      Alert.alert("Error", "Please enter your email and password.");
+      setError("Please enter your email and password.");
       return;
     }
 
     try {
       setLoading(true);
 
-      const response = await api.post("/api/auth/login", {
+      await api.post("/api/auth/login", {
         email: email.trim(),
         password,
       });
 
-      Alert.alert("Success", response.data.message, [
-        {
-          text: "OK",
-          onPress: () => navigation.navigate("Home"),
-        },
-      ]);
+      navigation.reset({
+        index: 0,
+        routes: [{ name: "Home" }],
+      });
     } catch (error) {
-      const message =
-        error.response?.data?.message ||
-        "Unable to connect to the server. Please try again.";
-
-      Alert.alert("Login failed", message);
+      if (error.response?.status === 401) {
+        setError("Your email or password is incorrect.");
+      } else {
+        setError(
+          error.response?.data?.message ||
+            "Unable to connect to the server. Please try again.",
+        );
+      }
     } finally {
       setLoading(false);
     }
@@ -63,12 +66,17 @@ export default function LoginScreen({ navigation }) {
         <Text style={styles.title}>Welcome Back</Text>
         <Text style={styles.subtitle}>Login to continue your journey.</Text>
 
+        {error ? <Text style={styles.errorText}>{error}</Text> : null}
+
         <TextInput
           style={styles.input}
           placeholder="Email Address"
           placeholderTextColor="#999"
           value={email}
-          onChangeText={setEmail}
+          onChangeText={(text) => {
+            setEmail(text);
+            setError("");
+          }}
           keyboardType="email-address"
           autoCapitalize="none"
         />
@@ -78,12 +86,15 @@ export default function LoginScreen({ navigation }) {
           placeholder="Password"
           placeholderTextColor="#999"
           value={password}
-          onChangeText={setPassword}
+          onChangeText={(text) => {
+            setPassword(text);
+            setError("");
+          }}
           secureTextEntry
         />
 
         <TouchableOpacity
-          style={styles.button}
+          style={[styles.button, loading && styles.disabledButton]}
           onPress={handleLogin}
           disabled={loading}
         >
@@ -130,6 +141,15 @@ const styles = StyleSheet.create({
     color: colors.text,
     marginBottom: 30,
   },
+  errorText: {
+    color: "#D32F2F",
+    fontSize: 14,
+    fontWeight: "500",
+    backgroundColor: "#FDECEC",
+    padding: 12,
+    borderRadius: 8,
+    marginBottom: 15,
+  },
   input: {
     backgroundColor: colors.white,
     padding: 16,
@@ -144,6 +164,9 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: "center",
     marginTop: 10,
+  },
+  disabledButton: {
+    opacity: 0.6,
   },
   buttonText: {
     color: colors.white,

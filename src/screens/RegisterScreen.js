@@ -8,7 +8,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  Alert,
 } from "react-native";
 
 import colors from "../utils/colors";
@@ -20,39 +19,48 @@ export default function RegisterScreen({ navigation }) {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   const handleRegister = async () => {
+    setError("");
+
     if (!name.trim() || !email.trim() || !password || !confirmPassword) {
-      Alert.alert("Error", "Please fill in all fields.");
+      setError("Please fill in all fields.");
+      return;
+    }
+
+    if (password.length < 6) {
+      setError("Password must contain at least 6 characters.");
       return;
     }
 
     if (password !== confirmPassword) {
-      Alert.alert("Error", "Passwords do not match.");
+      setError("Passwords do not match.");
       return;
     }
 
     try {
       setLoading(true);
 
-      const response = await api.post("/api/auth/register", {
+      await api.post("/api/auth/register", {
         name: name.trim(),
         email: email.trim(),
         password,
       });
 
-      Alert.alert("Success", response.data.message, [
-        {
-          text: "OK",
-          onPress: () => navigation.navigate("Login"),
-        },
-      ]);
+      navigation.reset({
+        index: 0,
+        routes: [{ name: "Login" }],
+      });
     } catch (error) {
-      const message =
-        error.response?.data?.message ||
-        "Unable to connect to the server. Please try again.";
-
-      Alert.alert("Registration failed", message);
+      if (error.response?.status === 409) {
+        setError("This email is already registered.");
+      } else {
+        setError(
+          error.response?.data?.message ||
+            "Unable to connect to the server. Please try again.",
+        );
+      }
     } finally {
       setLoading(false);
     }
@@ -69,16 +77,22 @@ export default function RegisterScreen({ navigation }) {
         </TouchableOpacity>
 
         <Text style={styles.title}>Create Account</Text>
+
         <Text style={styles.subtitle}>
           Join Journey Explorer and discover new destinations.
         </Text>
+
+        {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
         <TextInput
           style={styles.input}
           placeholder="Full Name"
           placeholderTextColor="#999"
           value={name}
-          onChangeText={setName}
+          onChangeText={(text) => {
+            setName(text);
+            setError("");
+          }}
         />
 
         <TextInput
@@ -86,7 +100,10 @@ export default function RegisterScreen({ navigation }) {
           placeholder="Email Address"
           placeholderTextColor="#999"
           value={email}
-          onChangeText={setEmail}
+          onChangeText={(text) => {
+            setEmail(text);
+            setError("");
+          }}
           keyboardType="email-address"
           autoCapitalize="none"
         />
@@ -96,7 +113,10 @@ export default function RegisterScreen({ navigation }) {
           placeholder="Password"
           placeholderTextColor="#999"
           value={password}
-          onChangeText={setPassword}
+          onChangeText={(text) => {
+            setPassword(text);
+            setError("");
+          }}
           secureTextEntry
         />
 
@@ -105,12 +125,15 @@ export default function RegisterScreen({ navigation }) {
           placeholder="Confirm Password"
           placeholderTextColor="#999"
           value={confirmPassword}
-          onChangeText={setConfirmPassword}
+          onChangeText={(text) => {
+            setConfirmPassword(text);
+            setError("");
+          }}
           secureTextEntry
         />
 
         <TouchableOpacity
-          style={styles.button}
+          style={[styles.button, loading && styles.disabledButton]}
           onPress={handleRegister}
           disabled={loading}
         >
@@ -157,6 +180,15 @@ const styles = StyleSheet.create({
     color: colors.text,
     marginBottom: 30,
   },
+  errorText: {
+    color: "#D32F2F",
+    fontSize: 14,
+    fontWeight: "500",
+    backgroundColor: "#FDECEC",
+    padding: 12,
+    borderRadius: 8,
+    marginBottom: 15,
+  },
   input: {
     backgroundColor: colors.white,
     padding: 16,
@@ -171,6 +203,9 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: "center",
     marginTop: 10,
+  },
+  disabledButton: {
+    opacity: 0.6,
   },
   buttonText: {
     color: colors.white,

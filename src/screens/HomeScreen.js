@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useContext } from "react";
 import {
   View,
   Text,
@@ -14,6 +14,7 @@ import {
 
 import { Ionicons } from "@expo/vector-icons";
 import colors from "../utils/colors";
+import { AuthContext } from "../context/AuthContext";
 
 const carouselImages = [
   {
@@ -68,6 +69,8 @@ const destinations = [
 ];
 
 export default function HomeScreen({ navigation }) {
+  const { user, logout } = useContext(AuthContext);
+
   const [searchText, setSearchText] = useState("");
 
   const carouselRef = useRef(null);
@@ -104,8 +107,22 @@ export default function HomeScreen({ navigation }) {
     return () => clearInterval(interval);
   }, []);
 
-  const requireLogin = () => {
-    navigation.navigate("Login");
+  const requireLogin = (selectedCity = null) => {
+    if (!user) {
+      navigation.getParent()?.navigate("Auth", {
+        screen: "Login",
+        params: selectedCity ? { selectedCity } : undefined,
+      });
+    }
+  };
+
+  // Logout
+  const handleLogout = async () => {
+    try {
+      await logout();
+    } catch (error) {
+      console.log("Logout error:", error);
+    }
   };
 
   const handleCarouselScroll = (event) => {
@@ -145,34 +162,58 @@ export default function HomeScreen({ navigation }) {
           imageStyle={styles.heroImage}
         >
           <View style={styles.heroOverlay}>
-            {/* Top Header with Login and Register */}
+            {/* Top Header */}
             <View style={styles.topHeader}>
               <Text style={styles.logo}>JOURNEY EXPLORER</Text>
 
               <View style={styles.authButtons}>
-                <TouchableOpacity
-                  style={styles.authButton}
-                  onPress={() => navigation.navigate("Login")}
-                >
-                  <Ionicons
-                    name="log-in-outline"
-                    size={22}
-                    color={colors.white}
-                  />
-                  <Text style={styles.authButtonText}>Login</Text>
-                </TouchableOpacity>
+                {user ? (
+                  <TouchableOpacity
+                    style={styles.authButton}
+                    onPress={handleLogout}
+                  >
+                    <Ionicons
+                      name="log-out-outline"
+                      size={22}
+                      color={colors.white}
+                    />
+                    <Text style={styles.authButtonText}>Logout</Text>
+                  </TouchableOpacity>
+                ) : (
+                  <>
+                    <TouchableOpacity
+                      style={styles.authButton}
+                      onPress={() =>
+                        navigation.getParent()?.navigate("Auth", {
+                          screen: "Login",
+                        })
+                      }
+                    >
+                      <Ionicons
+                        name="log-in-outline"
+                        size={22}
+                        color={colors.white}
+                      />
+                      <Text style={styles.authButtonText}>Login</Text>
+                    </TouchableOpacity>
 
-                <TouchableOpacity
-                  style={styles.authButton}
-                  onPress={() => navigation.navigate("Register")}
-                >
-                  <Ionicons
-                    name="person-add-outline"
-                    size={22}
-                    color={colors.white}
-                  />
-                  <Text style={styles.authButtonText}>Register</Text>
-                </TouchableOpacity>
+                    <TouchableOpacity
+                      style={styles.authButton}
+                      onPress={() =>
+                        navigation.getParent()?.navigate("Auth", {
+                          screen: "Register",
+                        })
+                      }
+                    >
+                      <Ionicons
+                        name="person-add-outline"
+                        size={22}
+                        color={colors.white}
+                      />
+                      <Text style={styles.authButtonText}>Register</Text>
+                    </TouchableOpacity>
+                  </>
+                )}
               </View>
             </View>
 
@@ -239,7 +280,7 @@ export default function HomeScreen({ navigation }) {
 
             <TouchableOpacity
               style={styles.inspireButton}
-              onPress={requireLogin}
+              onPress={() => requireLogin(searchText.trim())}
             >
               <Text style={styles.inspireText}>INSPIRE ME</Text>
             </TouchableOpacity>
@@ -255,7 +296,7 @@ export default function HomeScreen({ navigation }) {
               <TouchableOpacity
                 key={destination.name}
                 style={styles.destinationCard}
-                onPress={requireLogin}
+                onPress={() => requireLogin(destination.name)}
               >
                 <ImageBackground
                   source={destination.image}

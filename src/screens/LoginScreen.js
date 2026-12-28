@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useContext } from "react";
 import {
   View,
   Text,
@@ -12,12 +12,15 @@ import {
 
 import colors from "../utils/colors";
 import api from "../services/api";
+import { AuthContext } from "../context/AuthContext";
 
-export default function LoginScreen({ navigation }) {
+export default function LoginScreen({ navigation, route }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  const { login } = useContext(AuthContext);
 
   const handleLogin = async () => {
     setError("");
@@ -30,15 +33,12 @@ export default function LoginScreen({ navigation }) {
     try {
       setLoading(true);
 
-      await api.post("/api/auth/login", {
+      const response = await api.post("/api/auth/login", {
         email: email.trim(),
         password,
       });
 
-      navigation.reset({
-        index: 0,
-        routes: [{ name: "Home" }],
-      });
+      await login(response.data.user, response.data.token);
     } catch (error) {
       if (error.response?.status === 401) {
         setError("Your email or password is incorrect.");
@@ -104,7 +104,7 @@ export default function LoginScreen({ navigation }) {
         </TouchableOpacity>
 
         <View style={styles.footer}>
-          <Text style={styles.footerText}>Don't have an account? </Text>
+          <Text style={styles.footerText}>Don't have an account?</Text>
 
           <TouchableOpacity onPress={() => navigation.navigate("Register")}>
             <Text style={styles.link}>Register</Text>

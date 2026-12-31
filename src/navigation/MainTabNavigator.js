@@ -1,4 +1,6 @@
+
 import React, { useContext, useRef, useEffect, useState } from "react";
+
 import {
   View,
   Text,
@@ -12,6 +14,10 @@ import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { Ionicons } from "@expo/vector-icons";
 
 import HomeScreen from "../screens/HomeScreen";
+import RestaurantsScreen from "../screens/RestaurantsScreen";
+import FavoritesScreen from "../screens/FavoritesScreen";
+import RestaurantDetailsScreen from "../screens/RestaurantDetailsScreen";
+
 import { AuthContext } from "../context/AuthContext";
 import colors from "../utils/colors";
 
@@ -46,7 +52,7 @@ function CustomTabBar({ state, navigation, user }) {
     }).start();
   }, [menuTab]);
 
-  const handleTabPress = (route, index) => {
+  const handleTabPress = (route) => {
     const tabName = route.name;
 
     if (tabName === "Explore" || tabName === "Favorites") {
@@ -83,6 +89,7 @@ function CustomTabBar({ state, navigation, user }) {
   };
 
   const menuOpacity = animation;
+
   const menuTranslate = animation.interpolate({
     inputRange: [0, 1],
     outputRange: [15, 0],
@@ -104,7 +111,10 @@ function CustomTabBar({ state, navigation, user }) {
             {
               left: menuTab === "Explore" ? "37.5%" : "62.5%",
               opacity: menuOpacity,
-              transform: [{ translateX: -95 }, { translateY: menuTranslate }],
+              transform: [
+                { translateX: -95 },
+                { translateY: menuTranslate },
+              ],
             },
           ]}
         >
@@ -117,62 +127,87 @@ function CustomTabBar({ state, navigation, user }) {
               ]}
               activeOpacity={0.7}
               onPress={() => {
+                const selectedMenu = menuTab;
                 setMenuTab(null);
+
+                if (category.name === "Restaurants") {
+                  navigation.navigate(
+                    selectedMenu === "Favorites"
+                      ? "Favorites"
+                      : "Restaurants"
+                  );
+                }
               }}
             >
-              <Ionicons name={category.icon} size={20} color={colors.primary} />
-              <Text style={styles.categoryText}>{category.name}</Text>
+              <Ionicons
+                name={category.icon}
+                size={20}
+                color={colors.primary}
+              />
+
+              <Text style={styles.categoryText}>
+                {category.name}
+              </Text>
             </TouchableOpacity>
           ))}
         </Animated.View>
       )}
 
       <View style={styles.tabBar}>
-        {state.routes.map((route, index) => {
-          const focused = state.index === index;
-          const activeMenu = menuTab === route.name;
+        {state.routes
+          .filter((route) => route.name !== "Restaurants" && route.name !== "RestaurantDetails")
+          .map((route) => {
+            const index = state.routes.indexOf(route);
+            const focused = state.index === index;
+            const activeMenu = menuTab === route.name;
 
-          let iconName;
+            let iconName;
 
-          switch (route.name) {
-            case "Home":
-              iconName = "home-outline";
-              break;
-            case "Explore":
-              iconName = "compass-outline";
-              break;
-            case "Favorites":
-              iconName = "heart-outline";
-              break;
-            case "Profile":
-              iconName = "person-outline";
-              break;
-          }
+            switch (route.name) {
+              case "Home":
+                iconName = "home-outline";
+                break;
+              case "Explore":
+                iconName = "compass-outline";
+                break;
+              case "Favorites":
+                iconName = "heart-outline";
+                break;
+              case "Profile":
+                iconName = "person-outline";
+                break;
+              default:
+                iconName = "ellipse-outline";
+            }
 
-          return (
-            <TouchableOpacity
-              key={route.key}
-              style={styles.tabItem}
-              activeOpacity={0.75}
-              onPress={() => handleTabPress(route, index)}
-            >
-              <Ionicons
-                name={iconName}
-                size={23}
-                color={focused || activeMenu ? colors.secondary : colors.text}
-              />
-
-              <Text
-                style={[
-                  styles.tabLabel,
-                  (focused || activeMenu) && styles.activeTabLabel,
-                ]}
+            return (
+              <TouchableOpacity
+                key={route.key}
+                style={styles.tabItem}
+                activeOpacity={0.75}
+                onPress={() => handleTabPress(route)}
               >
-                {route.name}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
+                <Ionicons
+                  name={iconName}
+                  size={23}
+                  color={
+                    focused || activeMenu
+                      ? colors.secondary
+                      : colors.text
+                  }
+                />
+
+                <Text
+                  style={[
+                    styles.tabLabel,
+                    (focused || activeMenu) && styles.activeTabLabel,
+                  ]}
+                >
+                  {route.name}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
       </View>
     </View>
   );
@@ -188,7 +223,10 @@ export default function MainTabNavigator() {
         headerShown: false,
       }}
     >
-      <Tab.Screen name="Home" component={HomeScreen} />
+      <Tab.Screen
+        name="Home"
+        component={HomeScreen}
+      />
 
       <Tab.Screen
         name="Explore"
@@ -197,12 +235,28 @@ export default function MainTabNavigator() {
 
       <Tab.Screen
         name="Favorites"
-        component={() => <PlaceholderScreen title="Favorites" />}
+        component={FavoritesScreen}
       />
 
       <Tab.Screen
         name="Profile"
         component={() => <PlaceholderScreen title="Profile" />}
+      />
+
+      <Tab.Screen
+        name="Restaurants"
+        component={RestaurantsScreen}
+        options={{
+          tabBarButton: () => null,
+        }}
+      />
+
+      <Tab.Screen
+        name="RestaurantDetails"
+        component={RestaurantDetailsScreen}
+        options={{
+          tabBarButton: () => null,
+        }}
       />
     </Tab.Navigator>
   );
@@ -214,6 +268,7 @@ const styles = StyleSheet.create({
     position: "relative",
     zIndex: 10,
   },
+
   dismissArea: {
     position: "absolute",
     left: -1000,
@@ -222,6 +277,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     zIndex: 1,
   },
+
   tabBar: {
     height: 65,
     flexDirection: "row",
@@ -232,21 +288,25 @@ const styles = StyleSheet.create({
     paddingTop: 8,
     zIndex: 2,
   },
+
   tabItem: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
     gap: 4,
   },
+
   tabLabel: {
     fontSize: 11,
     color: colors.text,
     fontWeight: "500",
   },
+
   activeTabLabel: {
     color: colors.secondary,
     fontWeight: "700",
   },
+
   menu: {
     position: "absolute",
     bottom: 76,
@@ -262,6 +322,7 @@ const styles = StyleSheet.create({
     elevation: 8,
     zIndex: 5,
   },
+
   categoryItem: {
     flexDirection: "row",
     alignItems: "center",
@@ -270,14 +331,17 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.background,
   },
+
   lastCategory: {
     borderBottomWidth: 0,
   },
+
   categoryText: {
     fontSize: 14,
     color: colors.text,
     fontWeight: "500",
   },
+
   placeholder: {
     flex: 1,
     backgroundColor: colors.background,
@@ -285,12 +349,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
     padding: 25,
   },
+
   placeholderTitle: {
     fontSize: 24,
     fontWeight: "bold",
     color: colors.primary,
     marginBottom: 10,
   },
+
   placeholderText: {
     fontSize: 14,
     color: colors.text,

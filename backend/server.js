@@ -1,6 +1,8 @@
+
 const express = require("express");
 const cors = require("cors");
 const authRoutes = require("./routes/auth");
+const hotelsRoutes = require("./routes/hotels");
 const authMiddleware = require("./middleware/authMiddleware");
 require("dotenv").config();
 
@@ -11,6 +13,7 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 app.use("/api/auth", authRoutes);
+app.use("/api/hotels", hotelsRoutes);
 app.get("/api/protected", authMiddleware, (req, res) => {
   res.json({
     message: "Access granted! You are authenticated.",

@@ -15,6 +15,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import colors from "../utils/colors";
 import { AuthContext } from "../context/AuthContext";
+import TopRestaurants from "../components/TopRestaurants";
 
 const carouselImages = [
   {
@@ -313,6 +314,7 @@ export default function HomeScreen({ navigation }) {
             ))}
           </View>
         </View>
+        <TopRestaurants navigation={navigation} />
       </ScrollView>
     </View>
   );

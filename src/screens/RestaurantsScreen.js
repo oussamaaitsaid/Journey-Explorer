@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useContext } from "react";
 
 import {
@@ -18,8 +19,7 @@ import { useNavigation } from "@react-navigation/native";
 import colors from "../utils/colors";
 import api from "../services/api";
 import { AuthContext } from "../context/AuthContext";
-
-const cities = ["All", "Casablanca", "Rabat", "Marrakech", "Agadir"];
+import { getRestaurantImageSource } from "../utils/restaurantImages";
 
 export default function RestaurantsScreen() {
   const navigation = useNavigation();
@@ -34,6 +34,8 @@ export default function RestaurantsScreen() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  const cities = ["All", "Casablanca", "Rabat", "Marrakech", "Agadir"];
 
   useEffect(() => {
     fetchRestaurants();
@@ -149,6 +151,7 @@ export default function RestaurantsScreen() {
     >
       <View style={styles.header}>
         <Text style={styles.title}>Restaurants</Text>
+
         <Text style={styles.subtitle}>
           Discover the best restaurants in Morocco
         </Text>
@@ -159,7 +162,9 @@ export default function RestaurantsScreen() {
           style={styles.cityButton}
           onPress={() => setShowCities(!showCities)}
         >
-          <Text style={styles.cityButtonText}>{selectedCity}</Text>
+          <Text style={styles.cityButtonText}>
+            {selectedCity}
+          </Text>
 
           <Ionicons
             name={showCities ? "chevron-up" : "chevron-down"}
@@ -199,7 +204,8 @@ export default function RestaurantsScreen() {
               <Text
                 style={[
                   styles.dropdownText,
-                  selectedCity === city && styles.activeDropdownText,
+                  selectedCity === city &&
+                    styles.activeDropdownText,
                 ]}
               >
                 {city === "All" ? "All Cities" : city}
@@ -233,10 +239,13 @@ export default function RestaurantsScreen() {
         ) : error ? (
           <Text style={styles.message}>{error}</Text>
         ) : restaurants.length === 0 ? (
-          <Text style={styles.message}>No restaurants found.</Text>
+          <Text style={styles.message}>
+            No restaurants found.
+          </Text>
         ) : (
           restaurants.map((restaurant) => {
             const isFavorite = favoriteIds.includes(restaurant.id);
+            const imageSource = getRestaurantImageSource(restaurant);
 
             return (
               <Pressable
@@ -245,11 +254,18 @@ export default function RestaurantsScreen() {
                 onPress={() => openRestaurantDetails(restaurant)}
               >
                 <View style={styles.imageContainer}>
-                  {restaurant.image_url ? (
+                  {imageSource ? (
                     <Image
-                      source={{ uri: restaurant.image_url }}
+                      source={imageSource}
                       style={styles.restaurantImage}
                       resizeMode="cover"
+                      onError={(event) => {
+                        console.log(
+                          "Image loading error:",
+                          restaurant.name,
+                          event.nativeEvent
+                        );
+                      }}
                     />
                   ) : (
                     <View style={styles.noImage}>
@@ -269,9 +285,13 @@ export default function RestaurantsScreen() {
                     }}
                   >
                     <Ionicons
-                      name={isFavorite ? "heart" : "heart-outline"}
+                      name={
+                        isFavorite ? "heart" : "heart-outline"
+                      }
                       size={25}
-                      color={isFavorite ? "#C0392B" : colors.primary}
+                      color={
+                        isFavorite ? "#C0392B" : colors.primary
+                      }
                     />
                   </Pressable>
                 </View>

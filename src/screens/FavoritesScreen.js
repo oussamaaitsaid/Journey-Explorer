@@ -8,15 +8,18 @@ import {
   ScrollView,
   Image,
   ActivityIndicator,
+  Pressable,
 } from "react-native";
 
-import { useFocusEffect } from "@react-navigation/native";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
 
 import { AuthContext } from "../context/AuthContext";
 import colors from "../utils/colors";
 import api from "../services/api";
+import { getRestaurantImageSource } from "../utils/restaurantImages";
 
 export default function FavoritesScreen() {
+  const navigation = useNavigation();
   const { token } = useContext(AuthContext);
 
   const [favorites, setFavorites] = useState([]);
@@ -93,11 +96,21 @@ export default function FavoritesScreen() {
           </Text>
         </View>
       ) : (
-        favorites.map((restaurant) => (
-          <View key={restaurant.id} style={styles.card}>
-            {restaurant.image_url ? (
+        favorites.map((restaurant) => {
+          const imageSource = getRestaurantImageSource(restaurant);
+          return (
+          <Pressable
+            key={restaurant.id}
+            style={styles.card}
+            accessibilityRole="button"
+            accessibilityLabel={`View details for ${restaurant.name}`}
+            onPress={() =>
+              navigation.navigate("RestaurantDetails", { restaurant, returnTo: "Favorites" })
+            }
+          >
+            {imageSource ? (
               <Image
-                source={{ uri: restaurant.image_url }}
+                source={imageSource}
                 style={styles.image}
                 resizeMode="cover"
               />
@@ -116,8 +129,9 @@ export default function FavoritesScreen() {
                 {restaurant.description}
               </Text>
             </View>
-          </View>
-        ))
+          </Pressable>
+          );
+        })
       )}
     </ScrollView>
   );

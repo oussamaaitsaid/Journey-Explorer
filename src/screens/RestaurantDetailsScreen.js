@@ -9,45 +9,20 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import colors from "../utils/colors";
-
-const menus = {
-  "La Sqala": [
-    { name: "Tajine de poulet au citron", price: "85 MAD" },
-    { name: "Couscous marocain", price: "90 MAD" },
-    { name: "Pastilla au poulet", price: "75 MAD" },
-    { name: "Salade marocaine", price: "40 MAD" },
-    { name: "Thé à la menthe", price: "20 MAD" },
-  ],
-  "Dar Naji": [
-    { name: "Tajine de viande", price: "90 MAD" },
-    { name: "Couscous royal", price: "110 MAD" },
-    { name: "Pastilla", price: "80 MAD" },
-    { name: "Thé marocain", price: "20 MAD" },
-  ],
-  Nomad: [
-    { name: "Tajine de légumes", price: "95 MAD" },
-    { name: "Salade Nomad", price: "75 MAD" },
-    { name: "Couscous végétarien", price: "100 MAD" },
-    { name: "Jus frais", price: "35 MAD" },
-  ],
-  "Pure Passion": [
-    { name: "Poisson grillé", price: "150 MAD" },
-    { name: "Plateau de fruits de mer", price: "220 MAD" },
-    { name: "Salade fraîche", price: "75 MAD" },
-    { name: "Dessert maison", price: "55 MAD" },
-  ],
-};
+import { getRestaurantImageSource } from "../utils/restaurantImages";
+import { getRestaurantMenu } from "../data/restaurantMenus";
 
 export default function RestaurantDetailsScreen({ route, navigation }) {
-  const { restaurant } = route.params;
-  const restaurantMenu = menus[restaurant.name] || [];
+  const { restaurant, returnTo } = route.params;
+  const restaurantMenu = getRestaurantMenu(restaurant.name);
+  const imageSource = getRestaurantImageSource(restaurant);
 
   return (
     <ScrollView style={styles.container}>
       <View style={styles.imageContainer}>
-        {restaurant.image_url ? (
+        {imageSource ? (
           <Image
-            source={{ uri: restaurant.image_url }}
+            source={imageSource}
             style={styles.image}
             resizeMode="cover"
           />
@@ -67,7 +42,11 @@ export default function RestaurantDetailsScreen({ route, navigation }) {
             styles.backButton,
             pressed && styles.backButtonPressed,
           ]}
-          onPress={() => navigation.navigate("Restaurants")}
+          onPress={() =>
+            navigation.navigate(
+              returnTo === "Favorites" || returnTo === "Home" ? returnTo : "Restaurants"
+            )
+          }
           hitSlop={10}
           accessibilityRole="button"
           accessibilityLabel="Retour aux restaurants"
@@ -102,18 +81,19 @@ export default function RestaurantDetailsScreen({ route, navigation }) {
 
         <View style={styles.menuHeader}>
           <Text style={styles.sectionTitle}>Restaurant Menu</Text>
-          <Text style={styles.currency}>Prices in MAD</Text>
+          <Text style={styles.currency}>Sample menu</Text>
         </View>
+        <Text style={styles.description}>Illustrative prices in MAD.</Text>
 
         {restaurantMenu.length === 0 ? (
           <Text style={styles.description}>
             Menu information is not available yet.
           </Text>
         ) : (
-          restaurantMenu.map((item, index) => (
-            <View key={index} style={styles.menuItem}>
-              <Text style={styles.dishName}>{item.name}</Text>
-              <Text style={styles.price}>{item.price}</Text>
+          restaurantMenu.map(([name, price]) => (
+            <View key={name} style={styles.menuItem}>
+              <Text style={styles.dishName}>{name}</Text>
+              <Text style={styles.price}>{price} MAD</Text>
             </View>
           ))
         )}
